@@ -1,0 +1,216 @@
+version: 1
+summary: >-
+  Schema and example payload for infra_mgmt_tools_access used by scripts/generate_lld.py.
+  Supports canonical keys plus common aliases from SKILL.md wording.
+
+required:
+  - intersight
+
+properties:
+  intersight:
+    type: object
+    description: Intersight access and metadata.
+    required:
+      - isctl_config
+    properties:
+      isctl_config:
+        type: string
+        description: >-
+          Path to isctl config file used via ISCONFIG.
+          Absolute path is recommended. If relative, resolve relative to the
+          infra_mgmt_tools_access file location.
+      api_spec_url:
+        type: string
+        description: Optional direct URL to current Intersight OpenAPI JSON.
+      api_spec_path:
+        type: string
+        description: Optional local OpenAPI JSON/YAML path.
+
+  ipam:
+    type: [object, string]
+    description: >-
+      IPAM source. Accept any user-provided integration details, including MCP endpoint/tool,
+      NetBox URL/API, generic website URL, or file path (for example XLSX/CSV).
+    examples:
+      - type: mcp
+        server: netbox
+        notes: Use MCP to pull prefixes, VLANs, and IP allocations.
+      - type: netbox
+        url: https://netbox.example.local
+        token: <token>
+      - https://ipam.example.local
+      - /Users/baelen/Documents/CVD Test 3/input/ipam.xlsx
+
+  dns:
+    type: [object, string]
+    description: DNS platform details (for example AD-integrated DNS or BIND).
+    examples:
+      - type: ad
+        domain: corp.example.local
+        server: dc01.corp.example.local
+      - type: bind
+        server: bind01.example.local
+        zone_files_path: /etc/bind
+
+  nexus_switches:
+    type: [array, object]
+    description: Nexus switch access details, typically over SSH.
+    items:
+      type: object
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+        username:
+          type: string
+        auth:
+          type: string
+          description: key, password, vault-ref, or prompt.
+        notes:
+          type: string
+    examples:
+      - host: 10.10.10.11
+        port: 22
+        username: admin
+        auth: key
+      - host: nxos-core-2.example.local
+        username: admin
+        auth: vault-ref
+
+  nexus_switch:
+    type: [array, object]
+    description: Alias of nexus_switches accepted for SKILL.md compatibility.
+
+  storage:
+    type: [array, object]
+    description: Storage platform access details (NetApp or Pure, typically SSH).
+    items:
+      type: object
+      properties:
+        platform:
+          type: string
+          enum: [netapp, pure, other]
+        host:
+          type: string
+        protocol:
+          type: string
+          enum: [ssh, rest, mcp, other]
+        username:
+          type: string
+        auth:
+          type: string
+          description: key, password, vault-ref, or prompt.
+        notes:
+          type: string
+
+  storage_array:
+    type: [array, object]
+    description: Alias of storage accepted for SKILL.md compatibility.
+
+  vpn:
+    type: [object, string]
+    description: Optional VPN details if required to reach managed infrastructure.
+    examples:
+      - required: true
+        type: cisco-secure-client
+        profile: corp-prod
+      - not required
+
+  jumphost:
+    type: [object, string]
+    description: Optional jumphost details if required for reachability.
+    examples:
+      - required: true
+        host: jump01.example.local
+        username: ops
+        auth: key
+      - not required
+
+  jump_host:
+    type: [object, string]
+    description: Alias of jumphost accepted for SKILL.md compatibility.
+
+  external_collectors:
+    type: array
+    description: Optional extra collectors for inventory gathering.
+    items:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [command, rest]
+        command:
+          description: Required when type=command. Can be list or shell string.
+          oneOf:
+            - type: array
+            - type: string
+        method:
+          type: string
+          description: Optional for type=rest, defaults to GET.
+        url:
+          type: string
+          description: Required when type=rest.
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        body:
+          description: Optional JSON body for REST calls.
+
+example:
+  intersight:
+    isctl_config: /Users/baelen/Documents/Codex Project/Automations/.secrets/isctl-codex.yaml
+    api_spec_url: https://intersight.com/apidocs/apirefs/openapi/openapi.json
+
+  ipam:
+    type: netbox
+    url: https://netbox.example.local
+    token: <token>
+
+  dns:
+    type: bind
+    server: bind01.example.local
+
+  nexus_switches:
+    - host: nxos-core-1.example.local
+      username: admin
+      auth: key
+
+  storage:
+    - platform: netapp
+      host: netapp-a.example.local
+      protocol: ssh
+      username: admin
+      auth: vault-ref
+
+  vpn:
+    required: true
+    type: cisco-secure-client
+    profile: corp-prod
+
+  jumphost:
+    required: true
+    host: jump01.example.local
+    username: ops
+    auth: key
+
+  external_collectors:
+    - name: netapp_inventory
+      type: command
+      command:
+        - /usr/local/bin/netapp_inventory_export
+        - --output
+        - json
+
+    - name: fabric_controller_rest
+      type: rest
+      method: GET
+      url: https://fabric.example.local/api/v1/inventory
+      headers:
+        Authorization: Bearer <token>

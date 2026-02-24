@@ -1,0 +1,6 @@
+interface:
+  display_name: "CVD Existing Infra LLD"
+  short_description: "Generate Cisco-grade CVD LLD on existing infrastructure"
+  icon_small: "./assets/cisco-small.png"
+  icon_large: "./assets/cisco-large.png"
+  default_prompt: "Use $cvd-existing-infra-lld when `cvd_directory_path`, `reusable_config_list`, and `infra_mgmt_tools_access` are provided to generate a Cisco-grade LLD PDF with UCSHCL validation and deviation tracking."
